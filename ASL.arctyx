@@ -1,0 +1,26 @@
+# Arctyx Studio project
+version=1
+name=ASL
+entry=Main.arc
+output=ASL
+arch=x64
+target=windows
+mode=release
+kind=shared
+folder=.
+file=Main.arc
+file=Str.arc
+file=Test.dll
+file=Console.arc
+file=Vector.arc
+bot_console=1
+bot_build=1
+bot_debug=1
+bot_git=1
+bot_deps=1
+bot_tab=4
+bot_order=1,0,2,3,4
+run_mode=0
+open=Main.arc
+open=Console.arc
+active=Console.arc

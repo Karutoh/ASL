@@ -1,0 +1,55 @@
+# --- Build outputs ---
+/ArctyxStudio
+/ArctyxStudio.new
+/ArctyxStudio.old
+/ArctyxStudio.exe
+/ArctyxStudio-macos
+*.exe
+/Arctyx Studio
+/Arctyx Studio.new
+/Arctyx Studio.old
+/Studio
+/Studio.new
+/Studio.old
+*.o
+*.a
+*.so
+*.so.*
+/lib/*.so
+/lib/*.so.*
+/lib/*.dylib
+/lib/*.dll
+
+# --- Runtime / local machine ---
+/arctyxstudio
+Logs.txt
+TSC_Frequencies.json
+*.log
+core
+core.*
+*.core
+
+# --- Python tooling ---
+tools/__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Editors / IDEs ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.sublime-*
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Misc ---
+/tmp/
+*.tmp
+*.bak
+*.orig
