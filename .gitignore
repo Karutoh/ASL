@@ -1,20 +1,15 @@
 # --- Build outputs ---
-/ArctyxStudio
-/ArctyxStudio.new
-/ArctyxStudio.old
-/ArctyxStudio.exe
-/ArctyxStudio-macos
+/ASL
+/ASL.so
+/ASL.dll
+/ASL.dylib
 *.exe
-/Arctyx Studio
-/Arctyx Studio.new
-/Arctyx Studio.old
-/Studio
-/Studio.new
-/Studio.old
 *.o
 *.a
 *.so
 *.so.*
+*.dylib
+*.dll
 /lib/*.so
 /lib/*.so.*
 /lib/*.dylib
