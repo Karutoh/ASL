@@ -105,14 +105,14 @@ Namespace Console
 			g_out = outh
 			g_console = 0
 		}
-		Elif (ConsoleHandle(outh) != 0)
+		ElIf (ConsoleHandle(outh) != 0)
 		{
 			g_out = outh
 			g_console = 1
 		}
 		If (Redirected(inh) != 0)
 			g_in = inh
-		Elif (ConsoleHandle(inh) != 0)
+		ElIf (ConsoleHandle(inh) != 0)
 			g_in = inh
 		If (g_out != 0)
 		{
@@ -156,28 +156,8 @@ Namespace Console
 			g_console = 0
 		Return
 	}
-
-	UInt_64 Write(Const Str_8 *out)
-	{
-		UInt_8 written[4]
-		UInt_32 ok = 0
-		Attach()
-		If (HandleOk(g_out) == 0)
-			Return 0
-		written[0] = 0
-		written[1] = 0
-		written[2] = 0
-		written[3] = 0
-		If (g_console != 0)
-			ok = WriteConsoleA(g_out, *out, out->Len(), written, 0)
-		Else
-			ok = WriteFile(g_out, *out, out->Len(), written, 0)
-		If (ok)
-			Return out->Len()
-		Return 0
-	}
 	
-	UInt_64 Write(Const Str_8 out)
+	UInt_64 Write(Const Str_8 &out)
 	{
 		UInt_8 written[4]
 		UInt_32 ok = 0

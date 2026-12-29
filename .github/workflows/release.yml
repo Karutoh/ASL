@@ -1,0 +1,147 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-24.04
+            arch: x64
+            target: linux
+            library: ASL.so
+            ext: tar.gz
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            arch: aarch64
+            target: linux
+            library: ASL.so
+            ext: tar.gz
+          - name: windows-x64
+            os: windows-latest
+            arch: x64
+            target: windows
+            library: ASL.dll
+            ext: zip
+          - name: macos-arm64
+            os: macos-15
+            arch: aarch64
+            target: macos
+            library: ASL.dylib
+            ext: tar.gz
+          - name: macos-x64
+            os: macos-15-intel
+            arch: x64
+            target: macos
+            library: ASL.dylib
+            ext: tar.gz
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Arctyx only builds the library here. It stays out of the package.
+      - name: Download the latest Arctyx release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: arctyx-${{ matrix.name }}.${{ matrix.ext }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/toolchain
+          gh release view -R Karutoh/Arctyx --json tagName -q '"Arctyx " + .tagName'
+          gh release download -R Karutoh/Arctyx -p "$ARCHIVE" -D build
+          if [[ "$ARCHIVE" == *.zip ]]; then
+            pwsh -NoProfile -Command "Expand-Archive -Path 'build/$ARCHIVE' -DestinationPath build/toolchain"
+          else
+            tar -xzf "build/$ARCHIVE" -C build/toolchain
+          fi
+
+      - name: Build ASL
+        run: |
+          set -euo pipefail
+          mkdir -p build/asl
+          build/toolchain/arctyx/ArctyxTools --release --shared \
+            --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" \
+            -o "build/asl/${{ matrix.library }}" ASL.arctyx
+          test -s "build/asl/${{ matrix.library }}"
+          if [[ "${{ matrix.target }}" == macos ]]; then
+            codesign --force --sign - "build/asl/${{ matrix.library }}"
+          fi
+
+      - name: Test ASL
+        run: |
+          set -euo pipefail
+          mkdir -p build/test
+          cp "build/asl/${{ matrix.library }}" build/test/
+          smoke=build/test/smoke
+          if [[ "${{ matrix.target }}" == windows ]]; then
+            smoke=build/test/smoke.exe
+          fi
+          build/toolchain/arctyx/ArctyxTools --release \
+            --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" \
+            -o "$smoke" "build/test/${{ matrix.library }}" tests/smoke.actx
+          chmod +x "$smoke"
+          if [[ "${{ matrix.target }}" == macos ]]; then
+            codesign --force --sign - "$smoke"
+          fi
+          cd build/test
+          "./$(basename "$smoke")" | tr -d '\r' > smoke.out
+          diff ../../tests/smoke.txt smoke.out
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp LICENSE build/asl/
+          archive="out/asl-${{ matrix.name }}.${{ matrix.ext }}"
+          if [[ "${{ matrix.ext }}" == zip ]]; then
+            pwsh -NoProfile -Command "Compress-Archive -Path build/asl -DestinationPath '$archive' -Force"
+          else
+            tar -C build -czf "$archive" asl
+          fi
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: out/asl-${{ matrix.name }}.${{ matrix.ext }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" artifacts/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes

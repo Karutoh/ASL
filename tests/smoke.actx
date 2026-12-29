@@ -1,0 +1,33 @@
+/* Links against the built ASL and returns 0 when Str, Vector, and Console work. */
+UInt_8 Main(Const Char_8 *args)
+{
+	Str_8 text("Hello")
+	text += ", ASL"
+	If (text.Len() != 10)
+		Return 1
+	If (text[7] != 'A')
+		Return 2
+
+	Vector<UInt_64> values
+	UInt_64 n = 4
+	values.Push(n)
+	n = 6
+	values.Push(n)
+	If (values.Size() != 2)
+		Return 3
+	UInt_64 first = values[0]
+	UInt_64 second = values[1]
+	If (first != 4)
+		Return 4
+	If (second != 6)
+		Return 5
+
+	/* The release workflow compares the printed lines with tests/smoke.txt. */
+	If (Console::WriteLn(text) != 11)
+		Return 6
+	If (Console::WriteLn("literal") != 8)
+		Return 7
+	If (Console::WriteLn("<" + text + ">") != 13)
+		Return 8
+	Return 0
+}
