@@ -102,8 +102,9 @@ jobs:
             codesign --force --sign - "$smoke"
           fi
           cd build/test
+          tr -d '\r' < ../../tests/smoke.txt > smoke.expected
           "./$(basename "$smoke")" | tr -d '\r' > smoke.out
-          diff ../../tests/smoke.txt smoke.out
+          diff smoke.expected smoke.out
 
       - name: Package
         run: |
