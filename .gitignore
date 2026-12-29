@@ -1,5 +1,6 @@
 # --- Build outputs ---
 /ASL
+/ASL.arclib
 /ASL.so
 /ASL.dll
 /ASL.dylib

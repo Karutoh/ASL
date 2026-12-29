@@ -14,7 +14,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -76,35 +76,65 @@ jobs:
       - name: Build ASL
         run: |
           set -euo pipefail
-          mkdir -p build/asl
-          build/toolchain/arctyx/ArctyxTools --release --shared \
-            --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" \
-            -o "build/asl/${{ matrix.library }}" ASL.arctyx
-          test -s "build/asl/${{ matrix.library }}"
-          if [[ "${{ matrix.target }}" == macos ]]; then
-            codesign --force --sign - "build/asl/${{ matrix.library }}"
-          fi
+          tool=build/toolchain/arctyx/ArctyxTools
+          shared="${{ matrix.library }}"
+          for mode in debug release; do
+            mkdir -p "build/asl/$mode"
+            modeflag=--release
+            if [[ "$mode" == debug ]]; then
+              modeflag=--debug
+            fi
+            "$tool" "$modeflag" --library \
+              --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" \
+              -o "build/asl/$mode/ASL.arclib" ASL.arctyx
+            test -s "build/asl/$mode/ASL.arclib"
+            "$tool" "$modeflag" --shared \
+              --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" \
+              -o "build/asl/$mode/$shared" ASL.arctyx
+            test -s "build/asl/$mode/$shared"
+            if [[ "${{ matrix.target }}" == macos ]]; then
+              codesign --force --sign - "build/asl/$mode/$shared"
+            fi
+          done
 
       - name: Test ASL
         run: |
           set -euo pipefail
-          mkdir -p build/test
-          cp "build/asl/${{ matrix.library }}" build/test/
-          smoke=build/test/smoke
+          tool=build/toolchain/arctyx/ArctyxTools
+          shared="${{ matrix.library }}"
+          smoke_name=smoke
           if [[ "${{ matrix.target }}" == windows ]]; then
-            smoke=build/test/smoke.exe
+            smoke_name=smoke.exe
           fi
-          build/toolchain/arctyx/ArctyxTools --release \
-            --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" \
-            -o "$smoke" "build/test/${{ matrix.library }}" tests/smoke.actx
-          chmod +x "$smoke"
-          if [[ "${{ matrix.target }}" == macos ]]; then
-            codesign --force --sign - "$smoke"
-          fi
-          cd build/test
-          tr -d '\r' < ../../tests/smoke.txt > smoke.expected
-          "./$(basename "$smoke")" | tr -d '\r' > smoke.out
-          diff smoke.expected smoke.out
+          for mode in debug release; do
+            modeflag=--release
+            if [[ "$mode" == debug ]]; then
+              modeflag=--debug
+            fi
+            for kind in static shared; do
+              work="build/test/$mode-$kind"
+              mkdir -p "$work"
+              smoke="$work/$smoke_name"
+              lib="build/asl/$mode/ASL.arclib"
+              if [[ "$kind" == shared ]]; then
+                cp "build/asl/$mode/$shared" "$work/"
+                lib="$work/$shared"
+              fi
+              "$tool" "$modeflag" \
+                --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" \
+                -o "$smoke" "$lib" tests/smoke.actx
+              chmod +x "$smoke"
+              if [[ "${{ matrix.target }}" == macos ]]; then
+                codesign --force --sign - "$smoke"
+              fi
+              (
+                cd "$work"
+                tr -d '\r' < ../../../tests/smoke.txt > smoke.expected
+                "./$smoke_name" | tr -d '\r' > smoke.out
+                diff smoke.expected smoke.out
+              )
+            done
+          done
 
       - name: Package
         run: |
