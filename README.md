@@ -20,7 +20,7 @@ The library currently provides `Str`, `Vector`, and `Console`. `BaseFile` and `F
 
 Each archive includes `LICENSE` and two directories, `debug` and `release`. Both directories contain `ASL.arclib` and the shared library for that platform: `ASL.so` on Linux, `ASL.dll` on Windows, and `ASL.dylib` on macOS.
 
-A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the latest matching archive from the [Arctyx releases](https://github.com/Karutoh/Arctyx/releases), builds the four ASL libraries, links `tests/smoke.actx` against each one, and compares the printed lines with `tests/smoke.txt`.
+A tag named `v*`, `alpha-v*`, or `beta-v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the latest matching archive from the [Arctyx releases](https://github.com/Karutoh/Arctyx/releases), builds the four ASL libraries, links `tests/smoke.actx` against each one, and compares the printed lines with `tests/smoke.txt`.
 
 ## Build
 
