@@ -1,169 +1,178 @@
-Class Str<T>
+Namespace asl
 {
-	Priv UInt_64 len
-	Priv T *data
-
-	~Str()
+	Class Str<T>
 	{
-		DelArr data
-	}
-
-	Str()
-	{
-		len = 0
-		data = New T[1]
-		data[0] = 0
-	}
-
-	Str(Const T *src)
-	{
-		len = GetLen(src);
-		data = New T[len + 1];
-
-		For (UInt_64 i = 0; i < len + 1; ++i)
-			data[i] = src[i]
-	}
+		Priv T *data
 	
-	Str(Const UInt_64 &newLen)
-	{
-		len = newLen
-		data = New T[newLen + 1];
-	}
-	
-	Str(Const UInt_64 &srcLen, Const T *src)
-	{
-		len = srcLen;
-		data = New T[len + 1];
-
-		For (UInt_64 i = 0; i < len + 1; ++i)
-			data[i] = src[i]
-	}
-	
-	Str(Const Str<T> &src)
-	{
-		If (src.len)
+		~Str()
 		{
-			len = src.len
-			data = New T[len + 1]
-			
-			For (UInt_64 i = 0; i < len + 1; ++i)
-				data[i] = src.data[i]
-		}
-		Else
-		{
-			len = 0
-			data = Null
-		}
-	}
-	
-	Str(Mv Str<T> &src)
-	{
-		len = src.len
-		data = src.data
-		
-		src.len = 0
-		src.data = Null
-	}
-	
-	Void =(Const Str<T> &src)
-	{
-		If (src.len)
-		{
-			len = src.len
 			DelArr data
-			data = New T[len + 1]
-			
-			For (UInt_64 i = 0; i < len + 1; ++i)
-				data[i] = src.data[i]
 		}
-		Else
+	
+		Str()
 		{
-			len = 0
-			data = Null
+			data = New T[1]
+			data[0] = 0
+		}
+	
+		Str(Const T *src)
+		{
+			data = New T[GetLen(src) + 1];
+	
+			UInt_64 len = Len()
+			For (UInt_64 i = 0; i < len + 1; ++i)
+				data[i] = src[i]
+		}
+		
+		Str(Const UInt_64 &newLen)
+		{
+			data = New T[newLen + 1];
+		}
+		
+		Str(Const UInt_64 &srcLen, Const T *src)
+		{
+			data = New T[srcLen + 1];
+	
+			UInt_64 len = Len()
+			For (UInt_64 i = 0; i < len + 1; ++i)
+				data[i] = src[i]
+		}
+		
+		Str(Const Str<T> &src)
+		{
+			If (src.Len())
+			{
+				data = New T[src.Len() + 1]
+				
+				UInt_64 len = Len()
+				For (UInt_64 i = 0; i < len + 1; ++i)
+					data[i] = src.data[i]
+			}
+			Else
+			{
+				data = Null
+			}
+		}
+		
+		Str(Mv Str<T> &src)
+		{
+			data = src.data
+			
+			src.data = Null
+		}
+		
+		Void =(Const T *src)
+		{
+			UInt_64 srcLen = GetLen(src)
+			DelArr data
+			data = New T[srcLen + 1]
+			
+			For (UInt_64 i = 0; i < srcLen + 1; ++i)
+				data[i] = src[i]
+		}
+		
+		Void =(Const Str<T> &src)
+		{
+			If (this == src)
+				Return
+			
+			DelArr data
+			If (src.Len())
+			{
+				data = New T[src.Len() + 1]
+				
+				UInt_64 len = Len()
+				For (UInt_64 i = 0; i < len + 1; ++i)
+					data[i] = src.data[i]
+			}
+			Else
+			{
+				data = Null
+			}
+		}
+		
+		Void =(Mv Str<T> &src)
+		{
+			If (this == src)
+				Return
+			
+			DelArr data
+			data = src.data
+			
+			src.data = Null
+		}
+	
+		UInt_64 Len() Const
+		{
+			If (data)
+				Return (*((UInt_64 *)data - 1)) - 1
+				
+			Return 0
+		}
+	
+		T *() Const
+		{
+			Return data
+		}
+		
+		Str<T> +(Const T *src) Const
+		{
+			UInt_64 srcLen = GetLen(src);
+			
+			Str<T> result(Len() + srcLen)
+			
+			UInt_64 len = Len()
+			For (UInt_64 i = 0; i < len; ++i)
+				result.data[i] = data[i]
+			
+			For (UInt_64 i = 0; i < srcLen + 1; ++i)
+				result.data[len + i] = src[i]
+				
+			Return result
+		}
+		
+		Void +=(Const T *src)
+		{
+			UInt_64 srcLen = GetLen(src);
+			
+			UInt_64 oldLen = Len()
+			T *oldData = data
+			
+			data = New T[oldLen + srcLen + 1]
+			
+			For (UInt_64 i = 0; i < oldLen; ++i)
+				data[i] = oldData[i]
+				
+			For (UInt_64 i = 0; i < srcLen + 1; ++i)
+				data[oldLen + i] = src[i]
+				
+			DelArr oldData
+		}
+	
+		Static UInt_64 GetLen(Const T *str)
+		{
+			UInt_64 i = 0
+			While (str[i])
+				++i
+			Return i
 		}
 	}
 	
-	Void =(Mv Str<T> &src)
+	Str<T> +<T>(Const T* left, Const Str<T> &right)
 	{
-		If (this == src)
-			Return
+		Const UInt_64 leftLen = Str<T>::GetLen(left)
 		
-		DelArr data
-		len = src.len
-		data = src.data
+		Str<T> result(leftLen + right.Len())
 		
-		src.len = 0
-		src.data = Null
-	}
-
-	UInt_64 Len() Const
-	{
-		Return len
-	}
-
-	T *() Const
-	{
-		Return data
-	}
-	
-	Str<T> +(Const T *src) Const
-	{
-		UInt_64 srcLen = GetLen(src);
+		For (UInt_64 i = 0; i < leftLen; ++i)
+			result[i] = left[i]
 		
-		Str<T> result
-		result.len = len + srcLen
-		result.data = New T[result.len + 1];
-		
-		For (UInt_64 i = 0; i < len; ++i)
-			result.data[i] = data[i]
-		
-		For (UInt_64 i = 0; i < srcLen + 1; ++i)
-			result.data[len + i] = src[i]
+		UInt_64 rightLen = right.Len()
+		For (UInt_64 i = 0; i < rightLen + 1; ++i)
+			result[i + leftLen] = right[i]
 			
 		Return result
 	}
 	
-	Void +=(Const T *src)
-	{
-		UInt_64 srcLen = GetLen(src);
-		
-		UInt_64 oldLen = len
-		T *oldData = data
-		
-		len += srcLen
-		data = New T[len + 1]
-		
-		For (UInt_64 i = 0; i < oldLen; ++i)
-			data[i] = oldData[i]
-			
-		For (UInt_64 i = 0; i < srcLen + 1; ++i)
-			data[oldLen + i] = src[i]
-			
-		DelArr oldData
-	}
-
-	Static UInt_64 GetLen(Const T *str)
-	{
-		UInt_64 i = 0
-		While (str[i])
-			++i
-		Return i
-	}
+	Alias Str_8 = Str<Char_8>
 }
-
-Str<T> +<T>(Const T* left, Const Str<T> &right)
-{
-	Const UInt_64 leftLen = Str<T>::GetLen(left)
-	
-	Str<T> result(leftLen + right.Len())
-	
-	For (UInt_64 i = 0; i < leftLen; ++i)
-		result[i] = left[i]
-		
-	For (UInt_64 i = 0; i < right.Len() + 1; ++i)
-		result[i + leftLen] = right[i]
-		
-	Return result
-}
-
-Alias Str_8 = Str<Char_8>

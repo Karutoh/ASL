@@ -1,7 +1,10 @@
-Namespace Console
+Namespace asl
 {
-	UInt_64 WriteLn(Const Str_8 &out)
+	Namespace Console
 	{
-		Return Write(out + "\n")
+		UInt_64 WriteLn(Const Str_8 &out)
+		{
+			Return Write(out + "\n")
+		}
 	}
 }
